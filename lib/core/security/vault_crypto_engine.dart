@@ -217,6 +217,21 @@ class VaultCryptoEngine {
     return utf8.decode(plaintext);
   }
 
+  /// Get the DEK for biometric storage (must be unlocked).
+  Uint8List? get dek => _dek != null ? Uint8List.fromList(_dek!) : null;
+
+  /// Restore session from a previously stored DEK (biometric unlock).
+  Future<Uint8List> restoreFromDek({
+    required String vaultId,
+    required Uint8List dek,
+  }) async {
+    _dek = Uint8List.fromList(dek);
+    _vaultId = vaultId;
+    _fieldKey = await KeyDerivationService.deriveFieldKey(dek: _dek!);
+    _dbKey = await KeyDerivationService.deriveDatabaseKey(dek: _dek!);
+    return _dbKey!;
+  }
+
   /// Get the database key (must be unlocked).
   Uint8List get dbKey {
     if (_dbKey == null) throw StateError('Vault must be unlocked');

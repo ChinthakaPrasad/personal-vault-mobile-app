@@ -19,4 +19,5 @@ abstract final class RouteNames {
   static const String recordDetail = 'record/:recordId';
   static const String search = 'search';
   static const String settings = 'settings';
+  static const String changePassword = 'change-password';
 }

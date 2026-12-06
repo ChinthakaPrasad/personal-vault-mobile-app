@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:personal_vault/app/router/route_names.dart';
@@ -6,6 +7,8 @@ import 'package:personal_vault/app/theme/app_colors.dart';
 import 'package:personal_vault/app/theme/app_spacing.dart';
 import 'package:personal_vault/app/theme/app_typography.dart';
 import 'package:personal_vault/core/extensions/build_context_extensions.dart';
+import 'package:personal_vault/features/authentication/services/biometric_service.dart';
+import 'package:personal_vault/features/settings/presentation/providers/security_settings_provider.dart';
 import 'package:personal_vault/shared/widgets/gradient_button.dart';
 import 'package:personal_vault/shared/widgets/vault_icon.dart';
 import 'package:personal_vault/features/vault/presentation/providers/vault_state_provider.dart';
@@ -21,6 +24,29 @@ class _LockScreenState extends ConsumerState<LockScreen> {
   final _passwordController = TextEditingController();
   bool _obscure = true;
   bool _isLoading = false;
+  bool _biometricAvailable = false;
+  bool _biometricEnabled = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkBiometric();
+  }
+
+  Future<void> _checkBiometric() async {
+    if (kIsWeb) return;
+    final available = await BiometricService.isAvailable();
+    final hasStored = await BiometricService.hasStoredDek();
+    if (mounted) {
+      setState(() {
+        _biometricAvailable = available && hasStored;
+        _biometricEnabled = available && hasStored;
+      });
+      if (_biometricAvailable) {
+        _biometricUnlock();
+      }
+    }
+  }
 
   @override
   void dispose() {
@@ -56,13 +82,21 @@ class _LockScreenState extends ConsumerState<LockScreen> {
   }
 
   Future<void> _biometricUnlock() async {
-    // TODO: Stage 4 — trigger biometric prompt, unwrap DEK
-    //   from biometric-bound key, open DB.
-    setState(() => _isLoading = true);
-    await Future<void>.delayed(const Duration(milliseconds: 500));
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+
+    final success =
+        await ref.read(vaultStateProvider.notifier).unlockWithBiometric();
+
     if (mounted) {
       setState(() => _isLoading = false);
-      context.go(RouteNames.dashboard);
+      if (success) {
+        context.go(RouteNames.dashboard);
+      } else {
+        setState(() => _errorMessage = 'Biometric authentication failed');
+      }
     }
   }
 
@@ -144,18 +178,20 @@ class _LockScreenState extends ConsumerState<LockScreen> {
                 onPressed: _unlock,
               ),
 
-              const SizedBox(height: AppSpacing.lg),
+              if (_biometricEnabled) ...[
+                const SizedBox(height: AppSpacing.lg),
 
-              // ── Biometric shortcut ────────────────────────────────
-              SizedBox(
-                width: double.infinity,
-                height: 56,
-                child: OutlinedButton.icon(
-                  onPressed: _biometricUnlock,
-                  icon: const Icon(Icons.fingerprint_rounded),
-                  label: const Text('Use Biometrics'),
+                // ── Biometric shortcut ────────────────────────────────
+                SizedBox(
+                  width: double.infinity,
+                  height: 56,
+                  child: OutlinedButton.icon(
+                    onPressed: _isLoading ? null : _biometricUnlock,
+                    icon: const Icon(Icons.fingerprint_rounded),
+                    label: const Text('Use Biometrics'),
+                  ),
                 ),
-              ),
+              ],
 
               const Spacer(flex: 2),
             ],

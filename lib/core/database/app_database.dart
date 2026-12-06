@@ -159,6 +159,32 @@ class AttachmentRow {
   });
 }
 
+class SecuritySettingsRow {
+  final String vaultId;
+  final int autoLockSeconds;
+  final int clipboardClearSeconds;
+  final bool biometricEnabled;
+  final int passwordReauthDays;
+  final bool screenshotBlock;
+  final int maxFailedAttempts;
+  final int failedAttemptCount;
+  final int? lastFailedAt;
+  final int updatedAt;
+
+  SecuritySettingsRow({
+    required this.vaultId,
+    required this.autoLockSeconds,
+    required this.clipboardClearSeconds,
+    required this.biometricEnabled,
+    required this.passwordReauthDays,
+    required this.screenshotBlock,
+    required this.maxFailedAttempts,
+    required this.failedAttemptCount,
+    this.lastFailedAt,
+    required this.updatedAt,
+  });
+}
+
 /// Vault database using raw SQL through Drift's GeneratedDatabase.
 /// No code generation needed.
 class AppDatabase extends GeneratedDatabase {
@@ -435,6 +461,50 @@ class AppDatabase extends GeneratedDatabase {
       variables: [
         Variable.withString(vaultId),
         Variable.withInt(updatedAt),
+      ],
+    );
+  }
+
+  Future<SecuritySettingsRow?> getSecuritySettings(String vaultId) async {
+    final rows = await customSelect(
+      'SELECT * FROM security_settings WHERE vault_id = ?',
+      variables: [Variable.withString(vaultId)],
+    ).get();
+    if (rows.isEmpty) return null;
+    return _mapSecuritySettings(rows.first);
+  }
+
+  Future<void> updateSecuritySetting(String vaultId, String column, dynamic value) async {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    await customUpdate(
+      'UPDATE security_settings SET $column = ?, updated_at = ? WHERE vault_id = ?',
+      variables: [
+        value is bool ? Variable.withInt(value ? 1 : 0) : (value is int ? Variable.withInt(value) : Variable.withString(value.toString())),
+        Variable.withInt(now),
+        Variable.withString(vaultId),
+      ],
+    );
+  }
+
+  Future<void> incrementFailedAttempts(String vaultId) async {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    await customUpdate(
+      'UPDATE security_settings SET failed_attempt_count = failed_attempt_count + 1, last_failed_at = ?, updated_at = ? WHERE vault_id = ?',
+      variables: [
+        Variable.withInt(now),
+        Variable.withInt(now),
+        Variable.withString(vaultId),
+      ],
+    );
+  }
+
+  Future<void> resetFailedAttempts(String vaultId) async {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    await customUpdate(
+      'UPDATE security_settings SET failed_attempt_count = 0, last_failed_at = NULL, updated_at = ? WHERE vault_id = ?',
+      variables: [
+        Variable.withInt(now),
+        Variable.withString(vaultId),
       ],
     );
   }
@@ -856,6 +926,21 @@ class AppDatabase extends GeneratedDatabase {
       dataEnc: r.read<Uint8List>('data_enc'),
       thumbnailEnc: r.readNullable<Uint8List>('thumbnail_enc'),
       createdAt: r.read<int>('created_at'),
+    );
+  }
+
+  SecuritySettingsRow _mapSecuritySettings(QueryRow r) {
+    return SecuritySettingsRow(
+      vaultId: r.read<String>('vault_id'),
+      autoLockSeconds: r.read<int>('auto_lock_seconds'),
+      clipboardClearSeconds: r.read<int>('clipboard_clear_seconds'),
+      biometricEnabled: r.read<int>('biometric_enabled') == 1,
+      passwordReauthDays: r.read<int>('password_reauth_days'),
+      screenshotBlock: r.read<int>('screenshot_block') == 1,
+      maxFailedAttempts: r.read<int>('max_failed_attempts'),
+      failedAttemptCount: r.read<int>('failed_attempt_count'),
+      lastFailedAt: r.readNullable<int>('last_failed_at'),
+      updatedAt: r.read<int>('updated_at'),
     );
   }
 }

@@ -6,6 +6,7 @@ import 'package:personal_vault/core/providers/crypto_provider.dart';
 import 'package:personal_vault/core/providers/repository_providers.dart';
 import 'package:personal_vault/core/security/id_generator.dart';
 import 'package:personal_vault/core/security/vault_crypto_engine.dart';
+import 'package:personal_vault/features/authentication/services/biometric_service.dart';
 
 enum VaultStatus { noVault, locked, unlocked, loading, error }
 
@@ -136,6 +137,39 @@ class VaultStateNotifier extends StateNotifier<VaultState> {
       );
       return false;
     }
+  }
+
+  Future<bool> unlockWithBiometric() async {
+    final repo = _ref.read(vaultRepositoryProvider);
+    final vault = await repo.getVault();
+    if (vault == null) return false;
+
+    final authenticated = await BiometricService.authenticate();
+    if (!authenticated) return false;
+
+    final storedDek = await BiometricService.retrieveDekFromBiometric();
+    if (storedDek == null) return false;
+
+    try {
+      await _crypto.restoreFromDek(vaultId: vault.id, dek: storedDek);
+      state = VaultState(
+        status: VaultStatus.unlocked,
+        vaultId: vault.id,
+      );
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<void> enableBiometric() async {
+    final dek = _crypto.dek;
+    if (dek == null) return;
+    await BiometricService.storeDekForBiometric(dek);
+  }
+
+  Future<void> disableBiometric() async {
+    await BiometricService.clearStoredDek();
   }
 
   void lock() {

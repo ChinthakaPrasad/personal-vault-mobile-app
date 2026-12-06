@@ -14,6 +14,7 @@ import 'package:personal_vault/features/folders/presentation/screens/folder_expl
 import 'package:personal_vault/features/records/presentation/screens/record_detail_screen.dart';
 import 'package:personal_vault/features/search/presentation/screens/search_screen.dart';
 import 'package:personal_vault/features/settings/presentation/screens/settings_screen.dart';
+import 'package:personal_vault/features/settings/presentation/screens/change_password_screen.dart';
 
 final appRouterProvider = Provider<GoRouter>((ref) {
   return GoRouter(
@@ -93,6 +94,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             path: 'settings',
             name: 'settings',
             builder: (context, state) => const SettingsScreen(),
+            routes: [
+              GoRoute(
+                path: 'change-password',
+                name: 'changePassword',
+                builder: (context, state) => const ChangePasswordScreen(),
+              ),
+            ],
           ),
         ],
       ),
