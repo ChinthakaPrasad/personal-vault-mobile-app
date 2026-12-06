@@ -1,5 +1,7 @@
 import 'dart:typed_data';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:personal_vault/core/constants/app_constants.dart';
 import 'package:personal_vault/core/providers/crypto_provider.dart';
 import 'package:personal_vault/core/providers/repository_providers.dart';
 import 'package:personal_vault/core/security/id_generator.dart';
@@ -54,6 +56,11 @@ class VaultStateNotifier extends StateNotifier<VaultState> {
     );
   }
 
+  static int get _argon2Memory =>
+      kIsWeb ? AppConstants.argon2MemoryWeb : AppConstants.argon2Memory;
+  static int get _argon2Iterations =>
+      kIsWeb ? AppConstants.argon2IterationsWeb : AppConstants.argon2Iterations;
+
   Future<VaultCreationResult?> createVault(String masterPassword) async {
     state = state.copyWith(status: VaultStatus.loading);
     try {
@@ -61,6 +68,8 @@ class VaultStateNotifier extends StateNotifier<VaultState> {
       final result = await _crypto.createVault(
         vaultId: vaultId,
         masterPassword: masterPassword,
+        argon2Memory: _argon2Memory,
+        argon2Iterations: _argon2Iterations,
       );
 
       final repo = _ref.read(vaultRepositoryProvider);
@@ -111,6 +120,8 @@ class VaultStateNotifier extends StateNotifier<VaultState> {
         salt: Uint8List.fromList(vault.kdfSalt),
         wrappedDek: Uint8List.fromList(envelope.wrappedDek),
         nonce: Uint8List.fromList(envelope.nonce),
+        argon2Memory: _argon2Memory,
+        argon2Iterations: _argon2Iterations,
       );
 
       state = VaultState(

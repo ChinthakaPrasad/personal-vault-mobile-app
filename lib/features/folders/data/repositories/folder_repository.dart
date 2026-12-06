@@ -58,6 +58,31 @@ class FolderRepository {
     );
   }
 
+  Future<void> renameFolder({
+    required String id,
+    required String name,
+    String? description,
+    String? icon,
+    String? color,
+  }) async {
+    await _db.updateFolder(
+      id: id,
+      name: name,
+      description: description,
+      icon: icon,
+      color: color,
+    );
+  }
+
+  Future<void> moveFolder(String id, String? newParentId) async {
+    await _db.moveFolder(id, newParentId);
+  }
+
+  Future<List<domain.Folder>> getAllFolders(String vaultId) async {
+    final rows = await _db.getAllFolders(vaultId);
+    return rows.map(_toDomain).toList();
+  }
+
   Future<void> deleteFolder(String id) => _db.softDeleteFolder(id);
 
   Future<int> countFolders(String vaultId) => _db.countFolders(vaultId);

@@ -7,6 +7,7 @@ import 'package:personal_vault/app/theme/app_spacing.dart';
 import 'package:personal_vault/app/theme/app_typography.dart';
 import 'package:personal_vault/core/extensions/build_context_extensions.dart';
 import 'package:personal_vault/core/providers/repository_providers.dart';
+import 'package:personal_vault/features/folders/data/repositories/folder_repository.dart';
 import 'package:personal_vault/features/folders/presentation/providers/folder_provider.dart';
 import 'package:personal_vault/features/records/presentation/providers/record_provider.dart';
 import 'package:personal_vault/features/vault/presentation/providers/vault_state_provider.dart';
@@ -38,7 +39,12 @@ class FolderExplorerScreen extends ConsumerWidget {
         actions: [
           PopupMenuButton<String>(
             onSelected: (value) async {
-              if (value == 'delete') {
+              if (value == 'rename') {
+                await _showRenameDialog(context, ref, folderRepo, folderId);
+              } else if (value == 'move') {
+                await _showMoveDialog(
+                    context, ref, folderRepo, folderId, vaultId);
+              } else if (value == 'delete') {
                 final confirmed = await showDialog<bool>(
                   context: context,
                   builder: (ctx) => AlertDialog(
@@ -61,11 +67,33 @@ class FolderExplorerScreen extends ConsumerWidget {
                 );
                 if (confirmed == true) {
                   await folderRepo.deleteFolder(folderId);
+                  ref.invalidate(folderCountProvider);
+                  ref.invalidate(foldersProvider);
                   if (context.mounted) context.pop();
                 }
               }
             },
             itemBuilder: (context) => [
+              const PopupMenuItem(
+                value: 'rename',
+                child: Row(
+                  children: [
+                    Icon(Icons.edit_rounded),
+                    SizedBox(width: 8),
+                    Text('Rename'),
+                  ],
+                ),
+              ),
+              const PopupMenuItem(
+                value: 'move',
+                child: Row(
+                  children: [
+                    Icon(Icons.drive_file_move_rounded),
+                    SizedBox(width: 8),
+                    Text('Move'),
+                  ],
+                ),
+              ),
               const PopupMenuItem(
                 value: 'delete',
                 child: Row(
@@ -215,5 +243,109 @@ class FolderExplorerScreen extends ConsumerWidget {
         child: const Icon(Icons.add_rounded),
       ),
     );
+  }
+
+  Future<void> _showRenameDialog(
+    BuildContext context,
+    WidgetRef ref,
+    FolderRepository folderRepo,
+    String folderId,
+  ) async {
+    final folder = await folderRepo.getFolderById(folderId);
+    if (folder == null || !context.mounted) return;
+
+    final controller = TextEditingController(text: folder.name);
+    final result = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Rename Folder'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          decoration: const InputDecoration(
+            labelText: 'Folder name',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, controller.text.trim()),
+            child: const Text('Rename'),
+          ),
+        ],
+      ),
+    );
+
+    if (result != null && result.isNotEmpty && context.mounted) {
+      await folderRepo.renameFolder(id: folderId, name: result);
+      ref.invalidate(foldersProvider);
+      if (context.mounted) {
+        context.showSnackBar('Folder renamed');
+      }
+    }
+  }
+
+  Future<void> _showMoveDialog(
+    BuildContext context,
+    WidgetRef ref,
+    FolderRepository folderRepo,
+    String folderId,
+    String vaultId,
+  ) async {
+    final allFolders = await folderRepo.getAllFolders(vaultId);
+    final eligible = allFolders.where((f) => f.id != folderId).toList();
+
+    if (!context.mounted) return;
+
+    final selected = await showDialog<String?>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Move to Folder'),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: ListView(
+            shrinkWrap: true,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.home_rounded),
+                title: const Text('Root (no parent)'),
+                onTap: () => Navigator.pop(ctx, '__root__'),
+              ),
+              ...eligible.map(
+                (f) => ListTile(
+                  leading: Icon(
+                    Icons.folder_rounded,
+                    color: Color(
+                        int.parse(f.color.replaceFirst('#', '0xFF'))),
+                  ),
+                  title: Text(f.name),
+                  onTap: () => Navigator.pop(ctx, f.id),
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
+        ],
+      ),
+    );
+
+    if (selected != null && context.mounted) {
+      final newParent = selected == '__root__' ? null : selected;
+      await folderRepo.moveFolder(folderId, newParent);
+      ref.invalidate(folderCountProvider);
+      ref.invalidate(foldersProvider);
+      if (context.mounted) {
+        context.showSnackBar('Folder moved');
+        context.pop();
+      }
+    }
   }
 }

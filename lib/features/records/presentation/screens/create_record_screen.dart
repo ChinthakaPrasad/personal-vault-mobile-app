@@ -8,6 +8,7 @@ import 'package:personal_vault/core/extensions/build_context_extensions.dart';
 import 'package:personal_vault/core/providers/repository_providers.dart';
 import 'package:personal_vault/features/records/domain/entities/record_field.dart';
 import 'package:personal_vault/features/records/domain/entities/record_type.dart';
+import 'package:personal_vault/features/records/presentation/providers/record_provider.dart';
 import 'package:personal_vault/shared/widgets/gradient_button.dart';
 
 class CreateRecordScreen extends ConsumerStatefulWidget {
@@ -93,6 +94,9 @@ class _CreateRecordScreenState extends ConsumerState<CreateRecordScreen> {
       );
 
       if (mounted) {
+        ref.invalidate(recordsInFolderProvider);
+        ref.invalidate(recordCountProvider);
+        ref.invalidate(recentRecordsProvider);
         context.showSnackBar('Record created');
         context.pop();
       }

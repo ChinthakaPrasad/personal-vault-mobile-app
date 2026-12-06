@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:personal_vault/core/providers/repository_providers.dart';
 import 'package:personal_vault/features/records/domain/entities/record.dart';
 import 'package:personal_vault/features/records/domain/entities/record_field.dart';
+import 'package:personal_vault/features/records/domain/entities/attachment.dart';
 
 final recordsInFolderProvider =
     FutureProvider.family<List<VaultRecord>, String>(
@@ -54,5 +55,13 @@ final searchResultsProvider =
   (ref, params) async {
     final repo = ref.watch(recordRepositoryProvider);
     return repo.searchRecords(params.vaultId, params.query);
+  },
+);
+
+final attachmentsProvider =
+    FutureProvider.family<List<Attachment>, String>(
+  (ref, recordId) async {
+    final repo = ref.watch(attachmentRepositoryProvider);
+    return repo.getAttachmentsForRecord(recordId);
   },
 );

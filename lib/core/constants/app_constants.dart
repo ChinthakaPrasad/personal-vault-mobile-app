@@ -22,6 +22,10 @@ abstract final class AppConstants {
   static const int argon2Parallelism = 1;
   static const int argon2KeyLength = 32; // 256 bits
 
+  // ── Argon2id web fallback (pure Dart is too slow for 64 MiB) ──────
+  static const int argon2MemoryWeb = 4096; // 4 MiB
+  static const int argon2IterationsWeb = 2;
+
   // ── Database ───────────────────────────────────────────────────────
   static const String databaseName = 'vault.db';
   static const int databaseVersion = 1;

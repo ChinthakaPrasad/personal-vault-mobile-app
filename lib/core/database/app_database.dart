@@ -137,6 +137,28 @@ class RecordFieldRow {
   });
 }
 
+class AttachmentRow {
+  final String id;
+  final String recordId;
+  final String fileName;
+  final String mimeType;
+  final int sizeBytes;
+  final Uint8List dataEnc;
+  final Uint8List? thumbnailEnc;
+  final int createdAt;
+
+  AttachmentRow({
+    required this.id,
+    required this.recordId,
+    required this.fileName,
+    required this.mimeType,
+    required this.sizeBytes,
+    required this.dataEnc,
+    this.thumbnailEnc,
+    required this.createdAt,
+  });
+}
+
 /// Vault database using raw SQL through Drift's GeneratedDatabase.
 /// No code generation needed.
 class AppDatabase extends GeneratedDatabase {
@@ -245,6 +267,21 @@ class AppDatabase extends GeneratedDatabase {
           ''');
           await customStatement('''
             CREATE INDEX idx_fields_record ON record_fields(record_id, position)
+          ''');
+          await customStatement('''
+            CREATE TABLE IF NOT EXISTS attachments (
+              id TEXT PRIMARY KEY,
+              record_id TEXT NOT NULL REFERENCES records(id),
+              file_name TEXT NOT NULL,
+              mime_type TEXT NOT NULL,
+              size_bytes INTEGER NOT NULL,
+              data_enc BLOB NOT NULL,
+              thumbnail_enc BLOB,
+              created_at INTEGER NOT NULL
+            )
+          ''');
+          await customStatement('''
+            CREATE INDEX idx_attachments_record ON attachments(record_id)
           ''');
           await customStatement('''
             CREATE TABLE IF NOT EXISTS tags (
@@ -466,6 +503,63 @@ class AppDatabase extends GeneratedDatabase {
     );
   }
 
+  Future<void> updateFolder({
+    required String id,
+    String? name,
+    String? description,
+    String? icon,
+    String? color,
+  }) async {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final sets = <String>['updated_at = ?'];
+    final vars = <Variable>[Variable.withInt(now)];
+
+    if (name != null) {
+      sets.add('name = ?');
+      vars.add(Variable.withString(name));
+    }
+    if (description != null) {
+      sets.add('description = ?');
+      vars.add(Variable.withString(description));
+    }
+    if (icon != null) {
+      sets.add('icon = ?');
+      vars.add(Variable.withString(icon));
+    }
+    if (color != null) {
+      sets.add('color = ?');
+      vars.add(Variable.withString(color));
+    }
+
+    vars.add(Variable.withString(id));
+    await customUpdate(
+      'UPDATE folders SET ${sets.join(', ')} WHERE id = ?',
+      variables: vars,
+    );
+  }
+
+  Future<void> moveFolder(String id, String? newParentId) async {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    await customUpdate(
+      'UPDATE folders SET parent_id = ?, updated_at = ? WHERE id = ?',
+      variables: [
+        newParentId != null
+            ? Variable.withString(newParentId)
+            : const Variable(null),
+        Variable.withInt(now),
+        Variable.withString(id),
+      ],
+    );
+  }
+
+  Future<List<FolderRow>> getAllFolders(String vaultId) async {
+    final rows = await customSelect(
+      'SELECT * FROM folders WHERE vault_id = ? AND deleted_at IS NULL ORDER BY name',
+      variables: [Variable.withString(vaultId)],
+    ).get();
+    return rows.map(_mapFolder).toList();
+  }
+
   Future<int> countFolders(String vaultId) async {
     final rows = await customSelect(
       'SELECT COUNT(*) AS c FROM folders WHERE vault_id = ? AND deleted_at IS NULL',
@@ -639,6 +733,66 @@ class AppDatabase extends GeneratedDatabase {
     );
   }
 
+  // ── Attachment queries ─────────────────────────────────────────
+
+  Future<List<AttachmentRow>> getAttachmentsForRecord(String recordId) async {
+    final rows = await customSelect(
+      'SELECT * FROM attachments WHERE record_id = ? ORDER BY created_at',
+      variables: [Variable.withString(recordId)],
+    ).get();
+    return rows.map(_mapAttachment).toList();
+  }
+
+  Future<AttachmentRow?> getAttachment(String id) async {
+    final rows = await customSelect(
+      'SELECT * FROM attachments WHERE id = ?',
+      variables: [Variable.withString(id)],
+    ).get();
+    if (rows.isEmpty) return null;
+    return _mapAttachment(rows.first);
+  }
+
+  Future<void> insertAttachment({
+    required String id,
+    required String recordId,
+    required String fileName,
+    required String mimeType,
+    required int sizeBytes,
+    required Uint8List dataEnc,
+    Uint8List? thumbnailEnc,
+    required int createdAt,
+  }) async {
+    await customInsert(
+      'INSERT INTO attachments (id, record_id, file_name, mime_type, size_bytes, data_enc, thumbnail_enc, created_at) '
+      'VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+      variables: [
+        Variable.withString(id),
+        Variable.withString(recordId),
+        Variable.withString(fileName),
+        Variable.withString(mimeType),
+        Variable.withInt(sizeBytes),
+        Variable.withBlob(dataEnc),
+        thumbnailEnc != null ? Variable.withBlob(thumbnailEnc) : const Variable(null),
+        Variable.withInt(createdAt),
+      ],
+    );
+  }
+
+  Future<void> deleteAttachment(String id) async {
+    await customUpdate(
+      'DELETE FROM attachments WHERE id = ?',
+      variables: [Variable.withString(id)],
+    );
+  }
+
+  Future<int> countAttachmentsForRecord(String recordId) async {
+    final rows = await customSelect(
+      'SELECT COUNT(*) AS c FROM attachments WHERE record_id = ?',
+      variables: [Variable.withString(recordId)],
+    ).get();
+    return rows.first.read<int>('c');
+  }
+
   // ── Mappers ────────────────────────────────────────────────────
 
   FolderRow _mapFolder(QueryRow r) {
@@ -689,6 +843,19 @@ class AppDatabase extends GeneratedDatabase {
       valuePlain: r.readNullable<String>('value_plain'),
       valueEnc: r.readNullable<Uint8List>('value_enc'),
       position: r.read<int>('position'),
+    );
+  }
+
+  AttachmentRow _mapAttachment(QueryRow r) {
+    return AttachmentRow(
+      id: r.read<String>('id'),
+      recordId: r.read<String>('record_id'),
+      fileName: r.read<String>('file_name'),
+      mimeType: r.read<String>('mime_type'),
+      sizeBytes: r.read<int>('size_bytes'),
+      dataEnc: r.read<Uint8List>('data_enc'),
+      thumbnailEnc: r.readNullable<Uint8List>('thumbnail_enc'),
+      createdAt: r.read<int>('created_at'),
     );
   }
 }

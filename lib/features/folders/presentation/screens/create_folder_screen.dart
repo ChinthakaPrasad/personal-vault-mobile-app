@@ -8,6 +8,7 @@ import 'package:personal_vault/core/extensions/build_context_extensions.dart';
 import 'package:personal_vault/core/providers/repository_providers.dart';
 import 'package:personal_vault/core/utilities/validators.dart';
 import 'package:personal_vault/shared/widgets/gradient_button.dart';
+import 'package:personal_vault/features/folders/presentation/providers/folder_provider.dart';
 import 'package:personal_vault/features/vault/presentation/providers/vault_state_provider.dart';
 
 class CreateFolderScreen extends ConsumerStatefulWidget {
@@ -80,6 +81,8 @@ class _CreateFolderScreenState extends ConsumerState<CreateFolderScreen> {
       );
 
       if (mounted) {
+        ref.invalidate(folderCountProvider);
+        ref.invalidate(foldersProvider);
         context.showSnackBar('Folder created');
         context.pop();
       }
