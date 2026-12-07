@@ -127,18 +127,14 @@ class SettingsScreen extends ConsumerWidget {
             title: 'Export backup',
             subtitle: 'Create encrypted backup file',
             isDark: isDark,
-            onTap: () {
-              // TODO: Stage 6 — encrypted backup export
-            },
+            onTap: () => context.go('/dashboard/settings/export-backup'),
           ),
           _SettingsTile(
             icon: Icons.restore_rounded,
             title: 'Import backup',
             subtitle: 'Restore from backup file',
             isDark: isDark,
-            onTap: () {
-              // TODO: Stage 6 — encrypted backup import
-            },
+            onTap: () => context.go('/dashboard/settings/import-backup'),
           ),
 
           const SizedBox(height: AppSpacing.sectionGap),
