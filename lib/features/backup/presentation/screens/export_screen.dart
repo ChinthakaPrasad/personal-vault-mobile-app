@@ -241,10 +241,6 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
       } else {
         await _saveAndShare(bytes);
       }
-    } on StateError catch (e) {
-      if (mounted) {
-        setState(() => _error = e.message);
-      }
     } catch (e) {
       if (mounted) {
         setState(() => _error = 'Export failed: ${e.toString()}');
