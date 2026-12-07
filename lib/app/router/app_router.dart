@@ -15,6 +15,8 @@ import 'package:personal_vault/features/records/presentation/screens/record_deta
 import 'package:personal_vault/features/search/presentation/screens/search_screen.dart';
 import 'package:personal_vault/features/settings/presentation/screens/settings_screen.dart';
 import 'package:personal_vault/features/settings/presentation/screens/change_password_screen.dart';
+import 'package:personal_vault/features/generator/presentation/screens/generator_screen.dart';
+import 'package:personal_vault/features/favorites/presentation/screens/favorites_screen.dart';
 
 final appRouterProvider = Provider<GoRouter>((ref) {
   return GoRouter(
@@ -89,6 +91,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             path: 'search',
             name: 'search',
             builder: (context, state) => const SearchScreen(),
+          ),
+          GoRoute(
+            path: 'generator',
+            name: 'generator',
+            builder: (context, state) => const GeneratorScreen(),
+          ),
+          GoRoute(
+            path: 'favorites',
+            name: 'favorites',
+            builder: (context, state) => const FavoritesScreen(),
           ),
           GoRoute(
             path: 'settings',

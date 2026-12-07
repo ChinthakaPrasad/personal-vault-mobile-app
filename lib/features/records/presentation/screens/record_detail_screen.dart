@@ -9,6 +9,8 @@ import 'package:personal_vault/core/extensions/build_context_extensions.dart';
 import 'package:personal_vault/core/providers/repository_providers.dart';
 import 'package:personal_vault/features/records/domain/entities/attachment.dart';
 import 'package:personal_vault/features/records/presentation/providers/record_provider.dart';
+import 'package:personal_vault/features/authentication/services/clipboard_clear_service.dart';
+import 'package:personal_vault/features/settings/presentation/providers/security_settings_provider.dart';
 
 class RecordDetailScreen extends ConsumerStatefulWidget {
   const RecordDetailScreen({super.key, required this.recordId});
@@ -228,6 +230,13 @@ class _RecordDetailScreenState extends ConsumerState<RecordDetailScreen> {
                                   onPressed: () {
                                     Clipboard.setData(
                                         ClipboardData(text: displayValue));
+                                    final clearSec = ref.read(
+                                            securitySettingsProvider)
+                                        ?.clipboardClearSeconds ?? 30;
+                                    if (clearSec > 0) {
+                                      ClipboardClearService.scheduleClean(
+                                          clearSec);
+                                    }
                                     context.showSnackBar(
                                         'Copied to clipboard');
                                   },

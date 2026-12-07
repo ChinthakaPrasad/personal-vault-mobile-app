@@ -69,6 +69,8 @@ class VaultDashboardScreen extends ConsumerWidget {
                     AppConstants.appName,
                     style: AppTypography.headlineMedium.copyWith(
                       color: context.colorScheme.onSurface,
+                      fontWeight: FontWeight.w300,
+                      letterSpacing: 1.0,
                     ),
                   ),
                 ],
@@ -179,7 +181,8 @@ class VaultDashboardScreen extends ConsumerWidget {
                           icon: Icons.password_rounded,
                           label: 'Generator',
                           onTap: () {
-                            // TODO: Stage 5
+                            context.go(
+                                '${RouteNames.dashboard}/generator');
                           },
                           isDark: isDark,
                         ),

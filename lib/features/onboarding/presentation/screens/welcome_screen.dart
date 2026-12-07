@@ -78,16 +78,33 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                             AppConstants.appName,
                             style: AppTypography.displayLarge.copyWith(
                               color: context.colorScheme.onSurface,
+                              fontWeight: FontWeight.w300,
+                              letterSpacing: 1.5,
                             ),
                             textAlign: TextAlign.center,
                           ),
                           const SizedBox(height: AppSpacing.sm),
-                          Text(
-                            'by ${AppConstants.companyName}',
-                            style: AppTypography.bodyMedium.copyWith(
-                              color: AppColors.primary,
-                              fontWeight: FontWeight.w500,
-                              letterSpacing: 1.5,
+                          Text.rich(
+                            TextSpan(
+                              children: [
+                                TextSpan(
+                                  text: 'by Lumi',
+                                  style: AppTypography.bodyMedium.copyWith(
+                                    color: context.colorScheme.onSurface
+                                        .withValues(alpha: 0.7),
+                                    fontWeight: FontWeight.w500,
+                                    letterSpacing: 1.5,
+                                  ),
+                                ),
+                                TextSpan(
+                                  text: 'zec',
+                                  style: AppTypography.bodyMedium.copyWith(
+                                    color: AppColors.primary,
+                                    fontWeight: FontWeight.w500,
+                                    letterSpacing: 1.5,
+                                  ),
+                                ),
+                              ],
                             ),
                             textAlign: TextAlign.center,
                           ),

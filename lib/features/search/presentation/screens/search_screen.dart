@@ -163,8 +163,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                                   AppColors.primary.withOpacity(0.1),
                               borderRadius: BorderRadius.circular(10),
                             ),
-                            child: const Icon(
-                              Icons.article_rounded,
+                            child: Icon(
+                              _recordTypeIcon(record.type),
                               color: AppColors.primary,
                               size: 20,
                             ),
@@ -190,5 +190,18 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               ) ??
               const SizedBox.shrink(),
     );
+  }
+
+  IconData _recordTypeIcon(String type) {
+    switch (type) {
+      case 'login': return Icons.language_rounded;
+      case 'socialMedia': return Icons.people_rounded;
+      case 'apiKey': return Icons.key_rounded;
+      case 'creditCard': return Icons.credit_card_rounded;
+      case 'note': return Icons.note_rounded;
+      case 'identity': return Icons.person_rounded;
+      case 'wifi': return Icons.wifi_rounded;
+      default: return Icons.edit_note_rounded;
+    }
   }
 }
